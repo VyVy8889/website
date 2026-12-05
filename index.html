@@ -3460,7 +3460,7 @@ Bộ ES3071 bao gồm máy chính, phần mềm kết nối, dây đo, cáp kế
 							'Hệ thống xử lý tín hiệu số DSP',
 							'Chuyển đổi D/A và A/D',
 							'Bộ khuếch đại công suất điện áp và dòng điện tuyến tính độ chính xác cao',
-                    		'Đầu vào và đầu ra dạng tiếp điểm (switch)',
+                    			'Đầu vào và đầu ra dạng tiếp điểm (switch)',
 							'Đầu ra nguồn DC độc lập chuyên dụng'
                 ],
                 detailedSpecs: [
@@ -3600,7 +3600,6 @@ Bộ ES3071 bao gồm máy chính, phần mềm kết nối, dây đo, cáp kế
         function App() {
         
             const [quoteProduct, setQuoteProduct] = useState('');
-            const [isQuoteModalOpen, setIsQuoteModalOpen] = useState(false);
             const [view, setView] = useState('home'); // 'home' hoặc 'detail'
             const [selectedCert, setSelectedCert] = React.useState(null);
             const [visibleCount, setVisibleCount] = React.useState(8);
@@ -3608,7 +3607,6 @@ Bộ ES3071 bao gồm máy chính, phần mềm kết nối, dây đo, cáp kế
             const [selectedCategory, setSelectedCategory] = useState('all');
             const [searchQuery, setSearchQuery] = useState('');
             const [isQuoteOpen, setIsQuoteOpen] = useState(false);
-            const [quoteProductName, setQuoteProductName] = useState('');
             const [formSubmitted, setFormSubmitted] = useState(false);
             const [activePolicy, setActivePolicy] = useState(null);
             React.useEffect(() => {
@@ -3632,6 +3630,22 @@ Bộ ES3071 bao gồm máy chính, phần mềm kết nối, dây đo, cáp kế
         }
     }
 }, []);
+            React.useEffect(() => {
+                const syncViewWithUrl = () => {
+                    const productId = new URLSearchParams(window.location.search).get('product');
+                    const product = productId ? PRODUCTS.find(p => p.id === productId) : null;
+                    if (product) {
+                        setSelectedProductId(product.id);
+                        setActiveImage(0);
+                        setActiveTab('features');
+                        setView('detail');
+                    } else {
+                        setView('home');
+                    }
+                };
+                window.addEventListener('popstate', syncViewWithUrl);
+                return () => window.removeEventListener('popstate', syncViewWithUrl);
+            }, []);
             const POLICIES_DATA = {
                 warranty: {
                     title: "Chính sách bảo hành & Đổi trả",
@@ -3751,18 +3765,9 @@ Bộ ES3071 bao gồm máy chính, phần mềm kết nối, dây đo, cáp kế
             };
 
             const handleOpenQuote = (productName = '') => {
-                setQuoteProductName(productName);
-                setIsQuoteOpen(true);
+                setQuoteProduct(productName);
                 setFormSubmitted(false);
-            };
-
-            const handleFormSubmit = (e) => {
-                e.preventDefault();
-                setFormSubmitted(true);
-                setTimeout(() => {
-                    setIsQuoteOpen(false);
-                    setFormSubmitted(false);
-                }, 2000);
+                setIsQuoteOpen(true);
             };
 
             return (
@@ -3809,7 +3814,7 @@ Bộ ES3071 bao gồm máy chính, phần mềm kết nối, dây đo, cáp kế
             >
                 Trang chủ
             </button>
-            <a href="#gioi-thieu" onClick={() => setView('home')} className="hover:text-brand-orange transition">Giới thiệu</a>
+            <a href="#gioi-thieu" onClick={() => { setView('home'); window.history.pushState({}, '', window.location.pathname); }} className="hover:text-brand-orange transition">Giới thiệu</a>
             <a href="#san-pham" onClick={() => setView('home')} className="hover:text-brand-orange transition">Sản phẩm</a>
             <a href="#dich-vu" onClick={() => setView('home')} className="hover:text-brand-orange transition">Dịch vụ</a>
             <a href="#khach-hang" onClick={() => setView('home')} className="hover:text-brand-orange transition">Đối tác</a>
@@ -3993,7 +3998,7 @@ Bộ ES3071 bao gồm máy chính, phần mềm kết nối, dây đo, cáp kế
             <option value="tiepxuc">Đo điện trở tiếp xúc</option>
             <option value="vannang">Đồng hồ vạn năng / Ampe kìm</option>
 			<option value="cambiendong">Cảm biến dòng điện</option>
-			<option value="thurole">Thiết bị thử nghiệm rơ le</option>
+			<option value="thurole">Thiết bị thử rơ le</option>
             <option value="khac">Thiết bị khác</option>
         </select>
 
@@ -4393,26 +4398,31 @@ Bộ ES3071 bao gồm máy chính, phần mềm kết nối, dây đo, cáp kế
                                             <h3 className="text-base font-bold text-navy-900 mb-3">Tài liệu kỹ thuật & Catalog</h3>
                                             <p className="text-xs text-slate-500 mb-4">Nhấn để tải về catalog chi tiết của thiết bị.</p>
                                             
-                                            <a 
-                                                href={currentProduct.downloadUrl || '#'} 
-                                                target="_blank" 
-                                                rel="noopener noreferrer"
-                                                download
-                                                className="p-4 bg-slate-50 hover:bg-orange-50/50 border border-slate-200 hover:border-brand-orange rounded-xl transition flex items-center justify-between group max-w-md"
-                                            >
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-10 h-10 rounded-lg bg-red-100 text-red-600 flex items-center justify-center text-lg shrink-0">
-                                                        <i className="fa-solid fa-file-pdf"></i>
-                                                    </div>
-                                                    <div>
-                                                        <div className="text-xs md:text-sm font-bold text-slate-800 group-hover:text-brand-orange transition">
-                                                            {currentProduct.name}
+                                            {currentProduct.downloadUrl ? (
+                                                <a
+                                                    href={currentProduct.downloadUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="p-4 bg-slate-50 hover:bg-orange-50/50 border border-slate-200 hover:border-brand-orange rounded-xl transition flex items-center justify-between group max-w-md"
+                                                >
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-10 h-10 rounded-lg bg-red-100 text-red-600 flex items-center justify-center text-lg shrink-0">
+                                                            <i className="fa-solid fa-file-arrow-down"></i>
                                                         </div>
-                                                        <div className="text-[11px] text-slate-400">Định dạng PDF</div>
+                                                        <div>
+                                                            <div className="text-xs md:text-sm font-bold text-slate-800 group-hover:text-brand-orange transition">
+                                                                {currentProduct.name}
+                                                            </div>
+                                                            <div className="text-[11px] text-slate-400">Mở tài liệu kỹ thuật</div>
+                                                        </div>
                                                     </div>
-                                                </div>
-                                                <i className="fa-solid fa-download text-slate-400 group-hover:text-brand-orange transition ml-2"></i>
-                                            </a>
+                                                    <i className="fa-solid fa-arrow-up-right-from-square text-slate-400 group-hover:text-brand-orange transition ml-2"></i>
+                                                </a>
+                                            ) : (
+                                                <p className="max-w-md rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs text-slate-500">
+                                                    Tài liệu kỹ thuật của sản phẩm này đang được cập nhật. Vui lòng liên hệ 168 Energy để được hỗ trợ.
+                                                </p>
+                                            )}
                                         </div>
                                     )}
                                     </div>
@@ -4437,7 +4447,7 @@ Bộ ES3071 bao gồm máy chính, phần mềm kết nối, dây đo, cáp kế
                         <div className="fixed inset-0 bg-navy-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
                             <div className="bg-white rounded-2xl max-w-md w-full p-6 relative shadow-2xl">
                                 <button 
-                                    onClick={() => setIsQuoteOpen(false)}
+                                    onClick={() => { setIsQuoteOpen(false); setFormSubmitted(false); }}
                                     className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-sm"
                                 >
                                     <i className="fa-solid fa-xmark"></i>
@@ -4451,35 +4461,31 @@ Bộ ES3071 bao gồm máy chính, phần mềm kết nối, dây đo, cáp kế
                                         <i className="fa-solid fa-circle-check text-emerald-500 text-3xl"></i>
                                         <p className="text-sm font-bold text-emerald-800">Gửi yêu cầu thành công!</p>
                                         <p className="text-xs text-emerald-600">Bộ phận kinh doanh sẽ liên hệ báo giá tới quý khách ngay lập tức.</p>
+                                        <button type="button" onClick={() => { setIsQuoteOpen(false); setFormSubmitted(false); }} className="mt-3 rounded-lg bg-emerald-600 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition">
+                                            Đóng
+                                        </button>
                                     </div>
                                 ) : (
-                                    <form 
-    onSubmit={(e) => {
-        e.preventDefault();
-        // Đóng popup khi bấm Gửi:
-    setIsQuoteOpen(false);
-
-        // 1. Dữ liệu lấy từ các ô nhập liệu
-        const templateParams = {
-            product_name: quoteProduct,
-            user_name: e.target.fullName.value,
-            user_phone: e.target.phone.value,
-            user_note: e.target.note.value,
-        };
-
-        // 2. Lệnh gửi mail
-        emailjs.send('service_ipxra2d', 'template_9dd1j02', templateParams)
-            .then(() => {
-                alert('Yêu cầu đã được gửi! Chúng tôi sẽ liên hệ lại ngay.');
-                setIsQuoteModalOpen(false);
-            })
-            .catch((err) => {
-                alert('Gửi thất bại, vui lòng liên hệ trực tiếp Hotline!');
-                console.error('Lỗi gửi mail:', err);
-            });
-    }} 
-    className="space-y-3"
->
+                                    <form
+                                        onSubmit={async (e) => {
+                                            e.preventDefault();
+                                            const form = e.currentTarget;
+                                            const templateParams = {
+                                                product_name: quoteProduct,
+                                                user_name: form.elements.fullName.value,
+                                                user_phone: form.elements.phone.value,
+                                                user_note: form.elements.note.value,
+                                            };
+                                            try {
+                                                await emailjs.send('service_ipxra2d', 'template_9dd1j02', templateParams);
+                                                setFormSubmitted(true);
+                                            } catch (err) {
+                                                console.error('Lỗi gửi mail:', err);
+                                                alert('Gửi yêu cầu chưa thành công. Vui lòng thử lại hoặc liên hệ Hotline!');
+                                            }
+                                        }}
+                                        className="space-y-3"
+                                    >
     <div>
     <label className="block text-xs font-semibold text-slate-700 mb-1">Sản phẩm quan tâm</label>
     <input 
