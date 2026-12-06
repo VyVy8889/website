@@ -38,8 +38,8 @@
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- React & React DOM -->
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <!-- Babel standalone for JSX -->
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <!-- Google Fonts -->
@@ -4081,43 +4081,6 @@
             const [isQuoteOpen, setIsQuoteOpen] = useState(false);
             const [formSubmitted, setFormSubmitted] = useState(false);
             const [activePolicy, setActivePolicy] = useState(null);
-            React.useEffect(() => {
-    // 1. Lấy mã sản phẩm từ URL (ví dụ: lấy chữ 'ES6030' từ ?product=ES6030)
-    const urlParams = new URLSearchParams(window.location.search);
-    const productIdFromUrl = urlParams.get('product');
-
-    // 2. Nếu có mã trên URL và danh sách PRODUCTS tồn tại
-    if (productIdFromUrl && typeof PRODUCTS !== 'undefined' && PRODUCTS.length > 0) {
-        // Kiểm tra xem mã sản phẩm trên URL có nằm trong mảng PRODUCTS không
-        const matchedProduct = PRODUCTS.find(p => p.id === productIdFromUrl);
-        
-        if (matchedProduct) {
-            // Thiết lập trạng thái đúng theo app của bạn:
-            if (typeof setSelectedProductId === 'function') setSelectedProductId(matchedProduct.id);
-            if (typeof setActiveImage === 'function') setActiveImage(0);
-            if (typeof setActiveTab === 'function') setActiveTab('features');
-            if (typeof setView === 'function') setView('detail'); // Bắt buộc dòng này để chuyển từ 'home' sang 'detail'
-            
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-    }
-}, []);
-            React.useEffect(() => {
-                const syncViewWithUrl = () => {
-                    const productId = new URLSearchParams(window.location.search).get('product');
-                    const product = productId ? PRODUCTS.find(p => p.id === productId) : null;
-                    if (product) {
-                        setSelectedProductId(product.id);
-                        setActiveImage(0);
-                        setActiveTab('features');
-                        setView('detail');
-                    } else {
-                        setView('home');
-                    }
-                };
-                window.addEventListener('popstate', syncViewWithUrl);
-                return () => window.removeEventListener('popstate', syncViewWithUrl);
-            }, []);
             const POLICIES_DATA = {
                 warranty: {
                     title: "Chính sách bảo hành & Đổi trả",
@@ -4187,6 +4150,47 @@
             const [activeTab, setActiveTab] = useState('features');
             const [activeImage, setActiveImage] = useState(0);
 
+            // Đồng bộ trạng thái trang với URL, hỗ trợ tải trực tiếp và Back/Forward.
+            React.useEffect(() => {
+                const syncViewWithUrl = () => {
+                    const url = new URL(window.location.href);
+                    const productId = url.searchParams.get('product');
+                    const product = productId ? PRODUCTS.find(p => p.id === productId) : null;
+                    if (product) {
+                        setSelectedProductId(product.id);
+                        setActiveImage(0);
+                        setActiveTab('features');
+                        setView('detail');
+                        window.scrollTo({ top: 0, behavior: 'auto' });
+                    } else {
+                        setView('home');
+                        if (url.hash) {
+                            const targetId = decodeURIComponent(url.hash.slice(1));
+                            window.setTimeout(() => document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+                        }
+                    }
+                };
+                syncViewWithUrl();
+                window.addEventListener('popstate', syncViewWithUrl);
+                window.addEventListener('hashchange', syncViewWithUrl);
+                return () => {
+                    window.removeEventListener('popstate', syncViewWithUrl);
+                    window.removeEventListener('hashchange', syncViewWithUrl);
+                };
+            }, []);
+
+            const goHome = () => {
+                window.history.pushState({}, '', window.location.pathname + window.location.hash);
+                setView('home');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            };
+
+            const navigateHomeTo = (sectionId) => {
+                window.history.pushState({}, '', window.location.pathname + '#' + sectionId);
+                setView('home');
+                window.setTimeout(() => document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+            };
+
             // ĐIỀN MÃ CÁC SẢN PHẨM BẠN MUỐN GHIM LÊN ĐẦU VÀO ĐÂY
             const pinnedProductIds = ['ES6030', 'ES3090', 'BYQ5kVA', 'ES3072']; 
 
@@ -4200,40 +4204,27 @@
                     return matchesCategory && matchesSearch;
                 });
 
-                // 2. Tách mảng thành 2 nhóm: "Ghim" và "Còn lại"
-                const pinned = [];
-                const others = [];
-
-                filtered.forEach(p => {
-                    if (pinnedProductIds.includes(p.id)) {
-                        pinned.push(p);
-                    } else {
-                        others.push(p);
-                    }
+                // Ưu tiên sản phẩm được ghim; phần còn lại giữ nguyên thứ tự khai báo.
+                return filtered.sort((a, b) => {
+                    const indexA = pinnedProductIds.indexOf(a.id);
+                    const indexB = pinnedProductIds.indexOf(b.id);
+                    const rankA = indexA < 0 ? Number.MAX_SAFE_INTEGER : indexA;
+                    const rankB = indexB < 0 ? Number.MAX_SAFE_INTEGER : indexB;
+                    return rankA - rankB;
                 });
-
-                // 3. Sắp xếp nhóm "Ghim" theo đúng thứ tự bạn đã điền ở danh sách pinnedProductIds
-                pinned.sort((a, b) => pinnedProductIds.indexOf(a.id) - pinnedProductIds.indexOf(b.id));
-
-                // 4. Trộn ngẫu nhiên nhóm "Còn lại" (Thuật toán Fisher-Yates)
-                for (let i = others.length - 1; i > 0; i--) {
-                    const j = Math.floor(Math.random() * (i + 1));
-                    [others[i], others[j]] = [others[j], others[i]];
-                }
-
-                // 5. Ghép 2 nhóm lại với nhau và trả về kết quả
-                return [...pinned, ...others];
-            }, [selectedCategory, searchQuery]); // Ghi nhớ: Chỉ trộn lại khi người dùng đổi tab hoặc gõ tìm kiếm
+            }, [selectedCategory, searchQuery]);
 
             const currentProduct = PRODUCTS.find(p => p.id === selectedProductId) || PRODUCTS[0];
 
             const handleOpenDetail = (id) => {
-                setSelectedProductId(id);
+                const product = PRODUCTS.find(item => item.id === id);
+                if (!product) return;
+                setSelectedProductId(product.id);
                 setActiveImage(0);
                 setActiveTab('features');
                 setView('detail');
+                window.history.pushState({}, '', window.location.pathname + '?product=' + encodeURIComponent(product.id));
                 window.scrollTo({ top: 0, behavior: 'smooth' });
-                window.history.pushState({}, '', `?product=${id}`);
             };
 
             const handleOpenQuote = (productName = '') => {
@@ -4263,7 +4254,7 @@
                     {/* Navbar */}
 <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
     <div className="max-w-7xl mx-auto px-4 md:px-8 py-3.5 flex justify-between items-center">
-        <button onClick={() => { setView('home'); window.scrollTo({top: 0, behavior: 'smooth'}); }} className="flex items-center gap-3 group text-left">
+        <button onClick={goHome} className="flex items-center gap-3 group text-left">
             {/* Logo 168 Energy */} 
             <img 
                 src="https://github.com/VyVy8889/website/blob/main/images/NLP%20Logo%20new.png?raw=true" 
@@ -4281,15 +4272,15 @@
         {/* Đổi hidden lg:flex thành hidden md:flex để hiển thị trên nhiều kích cỡ màn hình hơn */}
         <nav className="hidden md:flex items-center gap-5 lg:gap-7 font-medium text-sm text-slate-700">
             <button 
-                onClick={() => { setView('home'); window.scrollTo({top: 0, behavior: 'smooth'}); }} 
+                onClick={goHome} 
                 className={`hover:text-brand-orange transition ${view === 'home' ? 'text-brand-orange font-bold' : ''}`}
             >
                 Trang chủ
             </button>
-            <a href="#gioi-thieu" onClick={() => { setView('home'); window.history.pushState({}, '', window.location.pathname); }} className="hover:text-brand-orange transition">Giới thiệu</a>
-            <a href="#san-pham" onClick={() => setView('home')} className="hover:text-brand-orange transition">Sản phẩm</a>
-            <a href="#dich-vu" onClick={() => setView('home')} className="hover:text-brand-orange transition">Dịch vụ</a>
-            <a href="#khach-hang" onClick={() => setView('home')} className="hover:text-brand-orange transition">Đối tác</a>
+            <a href="#gioi-thieu" onClick={(e) => { e.preventDefault(); navigateHomeTo('gioi-thieu'); }} className="hover:text-brand-orange transition">Giới thiệu</a>
+            <a href="#san-pham" onClick={(e) => { e.preventDefault(); navigateHomeTo('san-pham'); }} className="hover:text-brand-orange transition">Sản phẩm</a>
+            <a href="#dich-vu" onClick={(e) => { e.preventDefault(); navigateHomeTo('dich-vu'); }} className="hover:text-brand-orange transition">Dịch vụ</a>
+            <a href="#khach-hang" onClick={(e) => { e.preventDefault(); navigateHomeTo('khach-hang'); }} className="hover:text-brand-orange transition">Đối tác</a>
         </nav>
 
         <div className="flex items-center gap-3">
@@ -4336,7 +4327,7 @@
             </p>
 
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2">
-                <a href="#san-pham" className="bg-brand-orange hover:bg-brand-orangeHover text-white font-bold px-6 py-3.5 rounded-xl shadow-lg transition flex items-center gap-2.5 text-sm">
+                <a href="#san-pham" onClick={(e) => { e.preventDefault(); navigateHomeTo('san-pham'); }} className="bg-brand-orange hover:bg-brand-orangeHover text-white font-bold px-6 py-3.5 rounded-xl shadow-lg transition flex items-center gap-2.5 text-sm">
                     <span>Xem danh mục sản phẩm</span>
                     <i className="fa-solid fa-arrow-right"></i>
                 </a>
@@ -4460,16 +4451,16 @@
             className="w-full pl-10 pr-10 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm text-navy-900 font-bold focus:outline-none focus:border-brand-orange appearance-none cursor-pointer shadow-sm hover:border-brand-orange/50 transition-colors"
         >
             <option value="all">Tất cả sản phẩm</option>
-            <option value="tiepdia">Thiết bị đo điện trở tiếp địa</option>
-            <option value="cachdien">Thiết bị đo điện trở cách điện</option>
-            <option value="capngam">Thiết bị thí nghiệm cáp ngầm</option>
-            <option value="chatluongdiennang">Thiết bị đo lượng điện năng</option>
-			<option value="motchieu">Thiết bị đo điện trở một chiều</option>
-            <option value="caoap">Thiết bị thí nghiệm cao áp</option>
+            <option value="tiepdia">Đo điện trở tiếp địa</option>
+            <option value="cachdien">Đo điện trở cách điện</option>
+            <option value="capngam">Dò cáp ngầm</option>
+            <option value="chatluongdiennang">Chất lượng điện năng</option>
+            <option value="tiso">Đo tỉ số biến</option>
+            <option value="caoap">Thiết bị cao thế</option>
+            <option value="motchieu">Đo điện trở một chiều</option>
+            <option value="tiepxuc">Đo điện trở tiếp xúc</option>
             <option value="vannang">Đồng hồ vạn năng / Ampe kìm</option>
-			<option value="tiso">Đo tỉ số biến</option>
-            <option value="cambiendong">Cảm biến dòng điện</option>
-             {/* <option value="tiepxuc">Đo điện trở tiếp xúc</option> */}          	
+			<option value="cambiendong">Cảm biến dòng điện</option>
 			<option value="thurole">Thiết bị thử rơ le</option>
             <option value="khac">Thiết bị khác</option>
         </select>
@@ -4699,7 +4690,7 @@
                                 
                                 {/* Breadcrumb Nav */}
                                 <nav className="flex items-center gap-2 text-xs text-slate-500 mb-6">
-                                    <button onClick={() => setView('home')} className="hover:text-brand-orange font-medium">Trang chủ</button>
+                                    <button onClick={goHome} className="hover:text-brand-orange font-medium">Trang chủ</button>
                                     <i className="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
                                     <span>{currentProduct.categoryName}</span>
                                     <i className="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
@@ -4903,7 +4894,7 @@
                                 {/* Back Button */}
                                 <div className="text-center">
                                     <button 
-                                        onClick={() => setView('home')} 
+                                        onClick={goHome} 
                                         className="inline-flex items-center gap-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold text-xs py-2.5 px-6 rounded-lg transition"
                                     >
                                         <i className="fa-solid fa-arrow-left"></i>
