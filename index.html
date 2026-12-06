@@ -4077,6 +4077,20 @@
             const [visibleCount, setVisibleCount] = React.useState(8);
             const [selectedProductId, setSelectedProductId] = useState('ES3030');
             const [selectedCategory, setSelectedCategory] = useState('all');
+            const CATEGORY_LABELS = {
+                tiepdia: 'Thiết bị đo điện trở tiếp địa',
+                cachdien: 'Thiết bị đo điện trở cách điện',
+                capngam: 'Thiết bị dò cáp ngầm',
+                chatluongdiennang: 'Thiết bị đo chất lượng điện năng',
+                tiso: 'Thiết bị đo tỉ số biến',
+                caoap: 'Thiết bị cao thế',
+                motchieu: 'Thiết bị đo điện trở một chiều',
+                tiepxuc: 'Thiết bị đo điện trở tiếp xúc',
+                vannang: 'Đồng hồ vạn năng / Ampe kìm',
+                cambiendong: 'Cảm biến dòng điện',
+                thurole: 'Thiết bị thử rơ le',
+                khac: 'Thiết bị khác'
+            };
             const [searchQuery, setSearchQuery] = useState('');
             const [isQuoteOpen, setIsQuoteOpen] = useState(false);
             const [formSubmitted, setFormSubmitted] = useState(false);
@@ -4155,6 +4169,7 @@
                 const syncViewWithUrl = () => {
                     const url = new URL(window.location.href);
                     const productId = url.searchParams.get('product');
+                    const categoryParam = url.searchParams.get('category');
                     const product = productId ? PRODUCTS.find(p => p.id === productId) : null;
                     if (product) {
                         setSelectedProductId(product.id);
@@ -4164,7 +4179,11 @@
                         window.scrollTo({ top: 0, behavior: 'auto' });
                     } else {
                         setView('home');
-                        if (url.hash) {
+                        const validCategory = categoryParam === 'all' || Object.prototype.hasOwnProperty.call(CATEGORY_LABELS, categoryParam);
+                        setSelectedCategory(validCategory && categoryParam ? categoryParam : 'all');
+                        if (categoryParam) {
+                            window.setTimeout(() => document.getElementById('san-pham')?.scrollIntoView({ behavior: 'auto', block: 'start' }), 80);
+                        } else if (url.hash) {
                             const targetId = decodeURIComponent(url.hash.slice(1));
                             window.setTimeout(() => document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
                         }
@@ -4180,15 +4199,32 @@
             }, []);
 
             const goHome = () => {
-                window.history.pushState({}, '', window.location.pathname + window.location.hash);
+                window.history.pushState({}, '', window.location.pathname);
+                setSelectedCategory('all');
+                setSearchQuery('');
                 setView('home');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             };
 
             const navigateHomeTo = (sectionId) => {
                 window.history.pushState({}, '', window.location.pathname + '#' + sectionId);
+                setSelectedCategory('all');
                 setView('home');
                 window.setTimeout(() => document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+            };
+
+            // Mỗi nhóm thiết bị có URL riêng dạng ?category=tiepdia.
+            const handleCategoryChange = (category) => {
+                const safeCategory = category === 'all' || Object.prototype.hasOwnProperty.call(CATEGORY_LABELS, category) ? category : 'all';
+                setSelectedCategory(safeCategory);
+                setSearchQuery('');
+                setVisibleCount(8);
+                setView('home');
+                const nextUrl = safeCategory === 'all'
+                    ? window.location.pathname + '#san-pham'
+                    : window.location.pathname + '?category=' + encodeURIComponent(safeCategory);
+                window.history.pushState({}, '', nextUrl);
+                window.setTimeout(() => document.getElementById('san-pham')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
             };
 
             // ĐIỀN MÃ CÁC SẢN PHẨM BẠN MUỐN GHIM LÊN ĐẦU VÀO ĐÂY
@@ -4430,8 +4466,13 @@
                             <section id="san-pham" className="py-16 md:py-20 px-4 md:px-8 max-w-7xl mx-auto w-full">
     <div className="text-center max-w-3xl mx-auto mb-12">
         <h2 className="text-2xl sm:text-3xl font-extrabold text-navy-900 tracking-tight">
-            DANH MỤC THIẾT BỊ
+            {selectedCategory === 'all' ? 'DANH MỤC THIẾT BỊ' : CATEGORY_LABELS[selectedCategory].toUpperCase()}
         </h2>
+        {selectedCategory !== 'all' && (
+            <p className="text-sm text-slate-500 mt-3">
+                Danh sách sản phẩm thuộc nhóm {CATEGORY_LABELS[selectedCategory]}. Chọn thiết bị để xem thông tin chi tiết, thông số kỹ thuật và tài liệu hướng dẫn.
+            </p>
+        )}
     </div>
 
     {/* Filter & Search */}
@@ -4447,7 +4488,7 @@
         {/* Thẻ select native được custom CSS */}
         <select
             value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
+            onChange={(e) => handleCategoryChange(e.target.value)}
             className="w-full pl-10 pr-10 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm text-navy-900 font-bold focus:outline-none focus:border-brand-orange appearance-none cursor-pointer shadow-sm hover:border-brand-orange/50 transition-colors"
         >
             <option value="all">Tất cả sản phẩm</option>
@@ -4483,6 +4524,23 @@
         <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-400 text-sm group-hover:text-brand-orange transition-colors"></i>
     </div>
 </div>
+
+    {/* Liên kết truy cập nhanh từng trang nhóm thiết bị */}
+    <nav aria-label="Các nhóm thiết bị" className="flex flex-wrap gap-2 mb-8">
+        <a
+            href={window.location.pathname + '#san-pham'}
+            onClick={(e) => { e.preventDefault(); handleCategoryChange('all'); }}
+            className={`px-3 py-2 rounded-full border text-xs font-semibold transition ${selectedCategory === 'all' ? 'bg-brand-orange text-white border-brand-orange' : 'bg-white text-slate-600 border-slate-200 hover:border-brand-orange hover:text-brand-orange'}`}
+        >Tất cả thiết bị</a>
+        {Object.entries(CATEGORY_LABELS).map(([slug, label]) => (
+            <a
+                key={slug}
+                href={window.location.pathname + '?category=' + encodeURIComponent(slug)}
+                onClick={(e) => { e.preventDefault(); handleCategoryChange(slug); }}
+                className={`px-3 py-2 rounded-full border text-xs font-semibold transition ${selectedCategory === slug ? 'bg-brand-orange text-white border-brand-orange' : 'bg-white text-slate-600 border-slate-200 hover:border-brand-orange hover:text-brand-orange'}`}
+            >{label}</a>
+        ))}
+    </nav>
 
     {/* Product Grid */}
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -4692,7 +4750,15 @@
                                 <nav className="flex items-center gap-2 text-xs text-slate-500 mb-6">
                                     <button onClick={goHome} className="hover:text-brand-orange font-medium">Trang chủ</button>
                                     <i className="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
-                                    <span>{currentProduct.categoryName}</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleCategoryChange(currentProduct.category)}
+                                        className="text-brand-orange hover:text-orange-700 hover:underline font-medium cursor-pointer transition-colors"
+                                        aria-label={`Quay lại nhóm thiết bị ${currentProduct.categoryName}`}
+                                        title={`Xem các thiết bị thuộc nhóm ${currentProduct.categoryName}`}
+                                    >
+                                        {currentProduct.categoryName}
+                                    </button>
                                     <i className="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
                                     <span className="text-slate-800 font-semibold truncate">{currentProduct.name}</span>
                                 </nav>
