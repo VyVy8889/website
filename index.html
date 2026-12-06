@@ -4069,6 +4069,37 @@
             }
         ];
 
+        // Trình chiếu ảnh tự động cho từng thẻ thiết bị ở trang chủ và trang nhóm thiết bị.
+        // Mỗi thẻ có bộ đếm riêng, chuyển ảnh sau 500 ms; sản phẩm chỉ có một ảnh sẽ giữ nguyên.
+        function ProductCardSlideshow({ product }) {
+            const images = Array.isArray(product.gallery) && product.gallery.length > 0
+                ? product.gallery
+                : (product.image ? [product.image] : []);
+            const [imageIndex, setImageIndex] = React.useState(0);
+
+            React.useEffect(() => {
+                setImageIndex(0);
+                if (images.length <= 1) return undefined;
+
+                const intervalId = window.setInterval(() => {
+                    setImageIndex((current) => (current + 1) % images.length);
+                }, 1500);
+
+                return () => window.clearInterval(intervalId);
+            }, [product.id, images.length]);
+
+            if (images.length === 0) return null;
+
+            return (
+                <img
+                    key={`${product.id}-${imageIndex}`}
+                    src={images[imageIndex]}
+                    alt={product.name}
+                    className="w-full h-full object-contain p-6 group-hover:scale-105 transition-opacity duration-200"
+                />
+            );
+        }
+
         function App() {
         
             const [quoteProduct, setQuoteProduct] = useState('');
@@ -4251,6 +4282,20 @@
             }, [selectedCategory, searchQuery]);
 
             const currentProduct = PRODUCTS.find(p => p.id === selectedProductId) || PRODUCTS[0];
+
+            // Tự động chuyển ảnh trong thư viện của sản phẩm mỗi 0,5 giây.
+            // Chỉ chạy ở trang chi tiết và tự dừng khi sản phẩm không có nhiều ảnh.
+            React.useEffect(() => {
+                const gallery = currentProduct?.gallery || [];
+                if (view !== 'detail' || gallery.length <= 1) {
+                    setActiveImage(0);
+                    return undefined;
+                }
+                const intervalId = window.setInterval(() => {
+                    setActiveImage((currentIndex) => (currentIndex + 1) % gallery.length);
+                }, 1500);
+                return () => window.clearInterval(intervalId);
+            }, [view, selectedProductId, currentProduct]);
 
             const handleOpenDetail = (id) => {
                 const product = PRODUCTS.find(item => item.id === id);
@@ -4552,7 +4597,7 @@
                     onClick={() => handleOpenDetail(product.id)}
                     className="aspect-[4/3] bg-white relative overflow-hidden cursor-pointer block border-b border-slate-100"
                 >
-                    <img src={product.image} alt={product.name} className="w-full h-full object-contain p-6 group-hover:scale-105 transition-transform duration-500" />
+                    <ProductCardSlideshow product={product} />
                     <div className="absolute top-3 left-3 bg-navy-900/90 text-white text-[10px] font-bold px-2.5 py-1 rounded-md uppercase tracking-wider">
                         {product.id}
                     </div>
