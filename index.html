@@ -4259,8 +4259,32 @@
             };
 
             // ĐIỀN MÃ CÁC SẢN PHẨM BẠN MUỐN GHIM LÊN ĐẦU VÀO ĐÂY
-            const pinnedProductIds = ['ES6030', 'ES3090', 'BYQ5kVA', 'ES3072', 'G2200PRO']; 
-
+	{/* 
+			const pinnedProductIds = ['ES6030', 'ES3090', 'BYQ5kVA', 'ES3072', 'G2200PRO']; 
+			// THỨ TỰ ƯU TIÊN KHI HIỂN THỊ TẤT CẢ THIẾT BỊ
+			const allPriorityProducts = [
+    			'ES6030',
+    			'ES3090',
+    			'BYQ5kVA',
+    			'ES3072',
+				'G2200PRO'
+			];
+			// DANH SÁCH THIẾT BỊ ƯU TIÊN THEO TỪNG NHÓM
+			const priorityProducts = {
+    			tiepdia: ['FLUKE1625', 'FLUKE1623'],
+    			cachdien: ['ES3072'],
+    			capngam: ['ES4000'],
+    			chatluongdiennang: ['PROVA6830A'],
+    			tiso: [],
+    			caoap: ['BYQ5kVA'],
+    			motchieu: ['ES6030'],
+   				tiepxuc: [],
+    			vannang: [],
+    			cambiendong: [],
+    			thurole: [],
+    			khac: []
+};
+			
             //  LỌC, GHIM VÀ TRỘN NGẪU NHIÊN SẢN PHẨM
             const filteredProducts = React.useMemo(() => {
                 // 1. Lọc theo tab danh mục và thanh tìm kiếm trước
@@ -4270,7 +4294,63 @@
                                          p.id.toLowerCase().includes(searchQuery.toLowerCase());
                     return matchesCategory && matchesSearch;
                 });
+*/}
+		// DANH SÁCH THIẾT BỊ ƯU TIÊN THEO TỪNG NHÓM
+const priorityProducts = {
+    tiepdia: ['FLUKE1625', 'FLUKE1623'],
+    cachdien: ['ES6030', 'ES3090', 'ES3072'],
+    capngam: ['ES4000'],
+    chatluongdiennang: ['PROVA6830A'],
+    tiso: ['BYQ5kVA'],
+    caoap: ['ES4000'],
+    motchieu: ['ES6030'],
+    tiepxuc: [],
+    vannang: [],
+    cambiendong: [],
+    thurole: [],
+    khac: []
+};
 
+// THỨ TỰ ƯU TIÊN KHI HIỂN THỊ TẤT CẢ THIẾT BỊ
+const allPriorityProducts = [
+    'ES6030',
+    'ES3090',
+    'BYQ5kVA',
+    'ES3072'
+];
+
+// LỌC VÀ SẮP XẾP SẢN PHẨM
+const filteredProducts = React.useMemo(() => {
+    const filtered = PRODUCTS.filter(p => {
+        const matchesCategory =
+            selectedCategory === 'all' || p.category === selectedCategory;
+
+        const matchesSearch =
+            p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            p.id.toLowerCase().includes(searchQuery.toLowerCase());
+
+        return matchesCategory && matchesSearch;
+    });
+
+    // Chọn danh sách ưu tiên tương ứng
+    const priorityIds = selectedCategory === 'all'
+        ? allPriorityProducts
+        : (priorityProducts[selectedCategory] || []);
+
+    // Sắp xếp thiết bị ưu tiên lên trước
+    return [...filtered].sort((a, b) => {
+        const indexA = priorityIds.indexOf(a.id);
+        const indexB = priorityIds.indexOf(b.id);
+
+        const rankA = indexA === -1 ? Number.MAX_SAFE_INTEGER : indexA;
+        const rankB = indexB === -1 ? Number.MAX_SAFE_INTEGER : indexB;
+
+        return rankA - rankB;
+    });
+}, 
+									   [selectedCategory, searchQuery]);
+
+			
                 // Ưu tiên sản phẩm được ghim; phần còn lại giữ nguyên thứ tự khai báo.
                 return filtered.sort((a, b) => {
                     const indexA = pinnedProductIds.indexOf(a.id);
