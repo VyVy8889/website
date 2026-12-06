@@ -179,7 +179,7 @@
                     "Ăng-ten GPS: 1 cái",
                     "Cáp dữ liệu: 1 sợi (loại Type-C, dài 1 mét)",
                     "Bộ sạc DC: 1 bộ (12V/2A)",
-                    "Hướng dẫn sử dụng, phiếu bảo hành: 1 bộ\""
+                    "Hướng dẫn sử dụng, phiếu bảo hành: 1 bộ"
                 ]
             },
             {
@@ -3702,9 +3702,9 @@
                     { name: "Cấp bảo vệ (IP)", value: "IP45" }
                 ],
                 accessories: [
-                    "Thiết bị\t1 cái",
-                    "Đầu dò nhiệt độ1 cái",
-                    "Hướng dẫn sử dụng & phiếu bảo hành\t1 bộ"
+                    "Thiết bị: 1 cái",
+                    "Đầu dò nhiệt độ: 1 cái",
+                    "Hướng dẫn sử dụng & phiếu bảo hành: 1 bộ"
                 ]
             },
             {
@@ -4070,7 +4070,7 @@
         ];
 
         // Trình chiếu ảnh tự động cho từng thẻ thiết bị ở trang chủ và trang nhóm thiết bị.
-        // Mỗi thẻ có bộ đếm riêng, chuyển ảnh sau 500 ms; sản phẩm chỉ có một ảnh sẽ giữ nguyên.
+        // Mỗi thẻ có bộ đếm riêng, chuyển ảnh sau 1500 ms; sản phẩm chỉ có một ảnh sẽ giữ nguyên.
         function ProductCardSlideshow({ product }) {
             const images = Array.isArray(product.gallery) && product.gallery.length > 0
                 ? product.gallery
@@ -4259,7 +4259,7 @@
             };
 
             // ĐIỀN MÃ CÁC SẢN PHẨM BẠN MUỐN GHIM LÊN ĐẦU VÀO ĐÂY
-            const pinnedProductIds = ['ES6030', 'ES3090', 'BYQ5kVA', 'ES3072']; 
+            const pinnedProductIds = ['ES6030', 'ES3090', 'BYQ5kVA', 'ES3072', 'G2200PRO']; 
 
             //  LỌC, GHIM VÀ TRỘN NGẪU NHIÊN SẢN PHẨM
             const filteredProducts = React.useMemo(() => {
