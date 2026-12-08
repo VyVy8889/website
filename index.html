@@ -4438,6 +4438,8 @@
                 vannang: 'Đồng hồ vạn năng / Ampe kìm',
                 cambiendong: 'Cảm biến dòng điện',
                 thurole: 'Thiết bị thử rơ le',
+                nguon: 'Bộ nguồn di động',
+                camnhiet: 'Camera nhiệt',
                 khac: 'Thiết bị khác'
             };
             const [searchQuery, setSearchQuery] = useState('');
@@ -4575,32 +4577,30 @@
                 window.history.pushState({}, '', nextUrl);
                 window.setTimeout(() => document.getElementById('san-pham')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
             };
+            // THỨ TỰ ƯU TIÊN KHI HIỂN THỊ TẤT CẢ THIẾT BỊ
+            const allPriorityProducts = [
+                'ES6030', 'ES3090', 'BYQ5kVA', 'ES3072', 'G2200PRO'
+            ];
 
-            // ĐIỀN MÃ CÁC SẢN PHẨM BẠN MUỐN GHIM LÊN ĐẦU VÀO ĐÂY
-			const pinnedProductIds = ['ES6030', 'ES3090', 'BYQ5kVA', 'ES3072', 'G2200PRO']; 
-			// THỨ TỰ ƯU TIÊN KHI HIỂN THỊ TẤT CẢ THIẾT BỊ
-			const allPriorityProducts = [
-    			'ES6030',
-    			'ES3090',
-    			'BYQ5kVA',
-    			'ES3072',
-				'G2200PRO'
-			];
-			// DANH SÁCH THIẾT BỊ ƯU TIÊN THEO TỪNG NHÓM
-			const priorityProducts = {
-    			tiepdia: ['FLUKE1625', 'FLUKE1623'],
-    			cachdien: ['ES3072'],
-    			capngam: ['ES4000'],
-    			chatluongdiennang: ['PROVA6830A'],
-    			tiso: [],
-    			caoap: ['BYQ5kVA'],
-    			motchieu: ['ES6030'],
-   				tiepxuc: [],
-    			vannang: [],
-    			cambiendong: [],
-    			thurole: [],
-    			khac: []
-};
+            // THỨ TỰ ƯU TIÊN RIÊNG CHO TỪNG NHÓM
+            // Các mã dưới đây đều được đối chiếu với dữ liệu PRODUCTS trong file.
+            const priorityProducts = {
+                tiepdia: ['ES3030'],
+                cachdien: ['FR1508'],
+                capngam: ['ES7050'],
+                chatluongdiennang: ['ES4100'],
+                tiso: ['ES6030'],
+                caoap: ['BYQ5kVA'],
+                motchieu: ['ES3090'],
+                tiepxuc: [],
+                vannang: ['FR890'],
+                cambiendong: ['FR100R'],
+                thurole: ['LND-802'],
+                nguon: ['G2200PRO'],
+                camnhiet: ['FR128', 'ES640'],
+                khac: ['ES9010']
+            };
+
 			
             //  LỌC, GHIM VÀ TRỘN NGẪU NHIÊN SẢN PHẨM
             const filteredProducts = React.useMemo(() => {
@@ -4612,10 +4612,14 @@
                     return matchesCategory && matchesSearch;
                 });
 			
-                // Ưu tiên sản phẩm được ghim; phần còn lại giữ nguyên thứ tự khai báo.
-                return filtered.sort((a, b) => {
-                    const indexA = pinnedProductIds.indexOf(a.id);
-                    const indexB = pinnedProductIds.indexOf(b.id);
+                // Ưu tiên theo danh sách của nhóm đang chọn; "Tất cả" dùng thứ tự chung.
+                const priorityIds = selectedCategory === 'all'
+                    ? allPriorityProducts
+                    : (priorityProducts[selectedCategory] || []);
+
+                return [...filtered].sort((a, b) => {
+                    const indexA = priorityIds.indexOf(a.id);
+                    const indexB = priorityIds.indexOf(b.id);
                     const rankA = indexA < 0 ? Number.MAX_SAFE_INTEGER : indexA;
                     const rankB = indexB < 0 ? Number.MAX_SAFE_INTEGER : indexB;
                     return rankA - rankB;
@@ -4878,20 +4882,9 @@
             className="w-full pl-10 pr-10 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm text-navy-900 font-bold focus:outline-none focus:border-brand-orange appearance-none cursor-pointer shadow-sm hover:border-brand-orange/50 transition-colors"
         >
             <option value="all">Tất cả sản phẩm</option>
-            <option value="tiepdia">Đo điện trở tiếp địa</option>
-            <option value="cachdien">Đo điện trở cách điện</option>
-            <option value="capngam">Dò cáp ngầm</option>
-            <option value="chatluongdiennang">Chất lượng điện năng</option>
-            <option value="tiso">Đo tỉ số biến</option>
-            <option value="caoap">Thiết bị cao thế</option>
-            <option value="motchieu">Đo điện trở một chiều</option>
-            <option value="tiepxuc">Đo điện trở tiếp xúc</option>
-            <option value="vannang">Đồng hồ vạn năng / Ampe kìm</option>
-			<option value="cambiendong">Cảm biến dòng điện</option>
-			<option value="thurole">Thiết bị thử rơ le</option>
-			<option value="nguon">Bộ nguồn di động</option>
-			<option value="camnhiet">Camera nhiệt</option>
-            <option value="khac">Thiết bị khác</option>
+            {Object.entries(CATEGORY_LABELS).map(([slug, label]) => (
+                <option key={slug} value={slug}>{label}</option>
+            ))}
         </select>
 
         {/* Mũi tên chĩa xuống bên phải (Thay thế mũi tên mặc định xấu xí của trình duyệt) */}
