@@ -4633,12 +4633,35 @@
 
             // Tự động chuyển ảnh trong thư viện của sản phẩm mỗi 0,5 giây.
             // Chỉ chạy ở trang chi tiết và tự dừng khi sản phẩm không có nhiều ảnh.
-            React.useEffect(() => {
-                const gallery = currentProduct?.gallery || [];
-                if (view !== 'detail' || gallery.length <= 1) {
-                    setActiveImage(0);
-                    return undefined;
-                }
+//            React.useEffect(() => {
+//                const gallery = currentProduct?.gallery || [];
+//                if (view !== 'detail' || gallery.length <= 1) {
+//                    setActiveImage(0);
+//                    return undefined;
+//                }
+			React.useEffect(() => {
+    		const gallery = currentProduct?.gallery?.length
+        	? currentProduct.gallery
+        	: (currentProduct?.image ? [currentProduct.image] : []);
+
+   			setActiveImage(0);
+
+   			 if (view !== 'detail' || gallery.length <= 1) {
+        	return undefined;
+    		}
+
+    		const timer = window.setInterval(() => {
+        	setActiveImage(current =>
+            (current + 1) % gallery.length
+        			);
+    			}, 1500);
+
+   				 return () => window.clearInterval(timer);
+			}, 
+							[view, selectedProductId]);
+
+
+			
                 const intervalId = window.setInterval(() => {
                     setActiveImage((currentIndex) => (currentIndex + 1) % gallery.length);
                 }, 1500);
@@ -5154,7 +5177,12 @@
                                     <div className="lg:col-span-5 flex flex-col gap-4">
                                         <div className="aspect-square bg-slate-100 rounded-xl overflow-hidden border border-slate-200 relative">
                                             <img 
-                                                src={currentProduct.gallery[activeImage] || currentProduct.image} 
+//                                              src={currentProduct.gallery[activeImage] || currentProduct.image} 
+												src={
+    													(currentProduct.gallery?.length
+        												? currentProduct.gallery
+       													 : [currentProduct.image])[activeImage] || currentProduct.image
+													}
                                                 alt={currentProduct.name} 
                                                 className="w-full h-full object-cover" 
                                             />
