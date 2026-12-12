@@ -4656,12 +4656,12 @@
                     {/* Navbar */}
 <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
     <div className="max-w-7xl mx-auto px-4 md:px-8 py-3.5 flex justify-between items-center">
-        <button onClick={goHome} className="flex items-center gap-3 group text-left">
-            {/* Logo 168 Energy */} 
+        <button onClick={goHome} className="flex flex-none items-center gap-3 group text-left">
+            {/* Logo 168 Energy: giữ nguyên tỷ lệ và không co lại khi thanh menu hẹp */} 
             <img 
                 src="https://github.com/VyVy8889/website/blob/main/images/logo_converted.png?raw=true" 
                 alt="168 Energy Logo" 
-                className="w-16 sm:w-24 h-auto object-contain rounded-xl" 
+                className="w-20 sm:w-28 h-16 sm:h-20 max-w-none flex-shrink-0 object-contain rounded-xl" 
             />
             <div>
                 <div className="font-extrabold text-lg md:text-xl text-navy-900 tracking-tight flex items-center gap-1">
